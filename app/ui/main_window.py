@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from ui.pages.overview import OverviewPage
 from ui.sidebar import Sidebar
 
 
@@ -71,6 +72,28 @@ class MainWindow(QMainWindow):
                 color: #ffffff;
                 font-size: 18px;
             }
+
+            #info_card {
+                background-color: #191c24;
+                border: 1px solid #292d38;
+                border-radius: 10px;
+            }
+
+            #card_title {
+                color: #aab0bf;
+                font-size: 13px;
+            }
+
+            #card_value {
+                color: #ffffff;
+                font-size: 26px;
+                font-weight: bold;
+            }
+
+            #card_subtitle {
+                color: #777f91;
+                font-size: 11px;
+            }
         """)
 
         self.init_ui()
@@ -88,8 +111,10 @@ class MainWindow(QMainWindow):
         main_layout.addWidget(self.sidebar)
 
         content_area = QWidget()
+
         content_layout = QVBoxLayout(content_area)
         content_layout.setContentsMargins(30, 25, 30, 25)
+        content_layout.setSpacing(15)
 
         self.header = QLabel("Overview")
         self.header.setObjectName("header")
@@ -115,18 +140,22 @@ class MainWindow(QMainWindow):
 
         for index, page_name in enumerate(self.page_names):
 
-            page = QWidget()
-            page.setObjectName("page")
+            if index == 0:
+                page = OverviewPage()
 
-            page_layout = QVBoxLayout(page)
+            else:
+                page = QWidget()
 
-            label = QLabel(f"{page_name} Page")
-            label.setObjectName("page_content")
-            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                page_layout = QVBoxLayout(page)
 
-            page_layout.addWidget(label)
+                label = QLabel(f"{page_name} Page")
+                label.setObjectName("page_content")
+                label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+                page_layout.addWidget(label)
 
             self.pages.addWidget(page)
+
             self.page_indices[
                 page_name.lower().replace(" ", "_")
             ] = index
