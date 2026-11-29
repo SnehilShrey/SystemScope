@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 from ui.pages.overview import OverviewPage
+from ui.pages.processor import ProcessorPage
 from ui.sidebar import Sidebar
 
 
@@ -143,6 +144,9 @@ class MainWindow(QMainWindow):
             if index == 0:
                 page = OverviewPage()
 
+            elif index == 1:
+                page = ProcessorPage()
+
             else:
                 page = QWidget()
 
@@ -150,7 +154,9 @@ class MainWindow(QMainWindow):
 
                 label = QLabel(f"{page_name} Page")
                 label.setObjectName("page_content")
-                label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                label.setAlignment(
+                    Qt.AlignmentFlag.AlignCenter
+                )
 
                 page_layout.addWidget(label)
 
@@ -162,7 +168,9 @@ class MainWindow(QMainWindow):
 
         main_layout.addWidget(content_area)
 
-        self.sidebar.page_selected.connect(self.change_page)
+        self.sidebar.page_selected.connect(
+            self.change_page
+        )
 
     def change_page(self, page_id):
 
