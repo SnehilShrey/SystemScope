@@ -7,6 +7,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from ui.pages.graphics import GraphicsPage
+from ui.pages.memory import MemoryPage
 from ui.pages.overview import OverviewPage
 from ui.pages.processor import ProcessorPage
 from ui.sidebar import Sidebar
@@ -146,6 +148,12 @@ class MainWindow(QMainWindow):
 
             elif index == 1:
                 page = ProcessorPage()
+
+            elif index == 2:
+                page = MemoryPage()
+
+            elif index == 3:
+                page = GraphicsPage()
 
             else:
                 page = QWidget()

@@ -295,3 +295,40 @@ def get_storage_details():
         "used": used / (1024 ** 3),
         "free": free / (1024 ** 3),
     }
+
+def get_memory_statistics():
+    """Return detailed physical memory statistics."""
+
+    memory = psutil.virtual_memory()
+
+    def to_gb(value):
+        if value is None:
+            return None
+
+        return round(value / (1024 ** 3), 2)
+
+    return {
+        "total": to_gb(memory.total),
+        "used": to_gb(memory.used),
+        "available": to_gb(memory.available),
+        "percent": memory.percent,
+        "active": to_gb(getattr(memory, "active", None)),
+        "inactive": to_gb(getattr(memory, "inactive", None)),
+        "cached": to_gb(getattr(memory, "cached", None)),
+        "buffers": to_gb(getattr(memory, "buffers", None)),
+        "shared": to_gb(getattr(memory, "shared", None)),
+        "slab": to_gb(getattr(memory, "slab", None)),
+    }
+
+
+def get_swap_details():
+    """Return swap memory statistics."""
+
+    swap = psutil.swap_memory()
+
+    return {
+        "total": round(swap.total / (1024 ** 3), 2),
+        "used": round(swap.used / (1024 ** 3), 2),
+        "free": round(swap.free / (1024 ** 3), 2),
+        "percent": swap.percent,
+    }
