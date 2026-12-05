@@ -2,7 +2,7 @@ from collections import deque
 
 import pyqtgraph as pg
 from core.graphics import get_gpu_devices
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import (
     QColor,
     QPainter,
@@ -12,6 +12,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
+    QHBoxLayout,
     QLabel,
     QProgressBar,
     QScrollArea,
@@ -168,9 +169,47 @@ class GraphicsPage(QWidget):
             QFrame.Shape.NoFrame
         )
 
+        scroll_area.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+
+        scroll_area.setStyleSheet("""
+            QScrollArea {
+                background: transparent;
+                border: none;
+            }
+
+            QScrollBar:vertical {
+                background: transparent;
+                width: 8px;
+                margin: 2px;
+            }
+
+            QScrollBar::handle:vertical {
+                background: rgba(120, 175, 255, 65);
+                border-radius: 4px;
+                min-height: 30px;
+            }
+
+            QScrollBar::handle:vertical:hover {
+                background: rgba(120, 195, 255, 120);
+            }
+
+            QScrollBar::add-line:vertical,
+            QScrollBar::sub-line:vertical {
+                height: 0;
+            }
+
+            QScrollBar::add-page:vertical,
+            QScrollBar::sub-page:vertical {
+                background: transparent;
+            }
+        """)
+
         scroll_area.viewport().setStyleSheet(
             "background: transparent;"
         )
+        scroll_area.viewport().setAutoFillBackground(False)
 
         content = QWidget()
         content.setObjectName("graphics_content")
@@ -185,10 +224,34 @@ class GraphicsPage(QWidget):
 
         # Page heading
 
+        # Page heading and live monitoring badge
+
+        header_layout = QHBoxLayout()
+
         heading = QLabel("GPU Monitoring")
         heading.setObjectName("section_title")
 
-        main_layout.addWidget(heading)
+        self.live_badge = QLabel("●  Live")
+
+        self.live_badge.setStyleSheet("""
+            color: #38D9A9;
+            background: rgba(56, 217, 169, 22);
+            border: 1px solid rgba(56, 217, 169, 80);
+            border-radius: 12px;
+            padding: 9px 14px;
+            font-size: 11px;
+            font-weight: 700;
+        """)
+
+        header_layout.addWidget(heading)
+        header_layout.addStretch()
+
+        header_layout.addWidget(
+            self.live_badge,
+            alignment=Qt.AlignmentFlag.AlignTop,
+        )
+
+        main_layout.addLayout(header_layout)
 
         # GPU panels
 

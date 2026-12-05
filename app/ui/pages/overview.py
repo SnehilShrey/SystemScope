@@ -525,9 +525,47 @@ class OverviewPage(QWidget):
         scroll_area.setWidgetResizable(True)
         scroll_area.setFrameShape(QFrame.Shape.NoFrame)
 
+        scroll_area.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+
+        scroll_area.setStyleSheet("""
+            QScrollArea {
+                background: transparent;
+                border: none;
+            }
+
+            QScrollBar:vertical {
+                background: transparent;
+                width: 8px;
+                margin: 2px;
+            }
+
+            QScrollBar::handle:vertical {
+                background: rgba(120, 175, 255, 65);
+                border-radius: 4px;
+                min-height: 30px;
+            }
+
+            QScrollBar::handle:vertical:hover {
+                background: rgba(120, 195, 255, 120);
+            }
+
+            QScrollBar::add-line:vertical,
+            QScrollBar::sub-line:vertical {
+                height: 0;
+            }
+
+            QScrollBar::add-page:vertical,
+            QScrollBar::sub-page:vertical {
+                background: transparent;
+            }
+        """)
+
         scroll_area.viewport().setStyleSheet(
             "background: transparent;"
         )
+        scroll_area.viewport().setAutoFillBackground(False)
 
         content = QWidget()
         content.setObjectName("overview_content")
@@ -536,7 +574,9 @@ class OverviewPage(QWidget):
         main_layout.setContentsMargins(5, 5, 10, 15)
         main_layout.setSpacing(18)
 
-        # Page heading
+        # Page heading and live monitoring badge
+
+        header_layout = QHBoxLayout()
 
         heading_layout = QVBoxLayout()
         heading_layout.setSpacing(4)
@@ -552,7 +592,27 @@ class OverviewPage(QWidget):
         heading_layout.addWidget(heading)
         heading_layout.addWidget(subheading)
 
-        main_layout.addLayout(heading_layout)
+        self.live_badge = QLabel("●  Live")
+
+        self.live_badge.setStyleSheet("""
+            color: #38D9A9;
+            background: rgba(56, 217, 169, 22);
+            border: 1px solid rgba(56, 217, 169, 80);
+            border-radius: 12px;
+            padding: 9px 14px;
+            font-size: 11px;
+            font-weight: 700;
+        """)
+
+        header_layout.addLayout(heading_layout)
+        header_layout.addStretch()
+
+        header_layout.addWidget(
+            self.live_badge,
+            alignment=Qt.AlignmentFlag.AlignTop,
+        )
+
+        main_layout.addLayout(header_layout)
 
         # System information
 

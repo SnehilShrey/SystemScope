@@ -408,3 +408,165 @@ def get_disk_io_counters():
         "read_time": counters.read_time,
         "write_time": counters.write_time,
     }
+
+def get_network_interfaces():
+    """Return network interface details and their IP addresses."""
+
+    addresses = psutil.net_if_addrs()
+    interface_stats = psutil.net_if_stats()
+
+    interfaces = []
+
+    for name, address_list in addresses.items():
+
+        stats = interface_stats.get(name)
+
+        ipv4 = []
+        ipv6 = []
+        mac = None
+
+        for address in address_list:
+
+            if address.family == getattr(psutil, "AF_LINK", object()):
+                mac = address.address
+
+            elif address.family == 2:
+                if address.address:
+                    ipv4.append({
+                        "address": address.address,
+                        "netmask": address.netmask,
+                        "broadcast": address.broadcast,
+                    })
+
+            elif address.family == 10 and address.address:
+                ipv6.append({
+                    "address": address.address.split("%")[0],
+                    "netmask": address.netmask,
+                })
+
+        name_lower = name.lower()
+
+        if (
+            name_lower.startswith(("wl", "wifi"))
+            or any(word in name_lower for word in ("wi-fi", "wireless"))
+        ):
+            interface_type = "Wi-Fi"
+        elif any(word in name_lower for word in ("eth", "enp", "eno", "ethernet")):
+            interface_type = "Ethernet"
+        elif "lo" == name_lower or "loopback" in name_lower:
+            interface_type = "Loopback"
+        else:
+            interface_type = "Other"
+
+        interfaces.append({
+            "name": name,
+            "type": interface_type,
+            "is_up": stats.isup if stats else False,
+            "speed": stats.speed if stats else 0,
+            "mtu": stats.mtu if stats else 0,
+            "mac": mac or "Unavailable",
+            "ipv4": ipv4,
+            "ipv6": ipv6,
+        })
+
+    return interfaces
+
+
+def get_network_interface_counters():
+    """Return cumulative traffic counters for every network interface."""
+
+    counters = psutil.net_io_counters(pernic=True)
+
+    if not counters:
+        return {}
+
+    result = {}
+
+    for name, counter in counters.items():
+
+        result[name] = {
+            "bytes_sent": counter.bytes_sent,
+            "bytes_recv": counter.bytes_recv,
+            "packets_sent": counter.packets_sent,
+            "packets_recv": counter.packets_recv,
+            "errin": counter.errin,
+            "errout": counter.errout,
+            "dropin": counter.dropin,
+            "dropout": counter.dropout,
+        }
+
+    return result
+
+
+def get_network_default_gateway():
+    """Return the default network gateway."""
+
+    if platform.system() == "Linux":
+
+        output = run_command(["ip", "route", "show", "default"])
+
+        for line in output.splitlines():
+            parts = line.split()
+
+            if "via" in parts:
+                return parts[parts.index("via") + 1]
+
+    elif platform.system() == "Windows":
+
+        output = run_command([
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            (
+                "Get-NetRoute -DestinationPrefix '0.0.0.0/0' "
+                "-ErrorAction SilentlyContinue | "
+                "Sort-Object RouteMetric | "
+                "Select-Object -First 1 -ExpandProperty NextHop"
+            )
+        ])
+
+        if output:
+            return output.splitlines()[0].strip()
+
+    return "Unavailable"
+
+
+def get_network_dns_servers():
+    """Return configured DNS server addresses."""
+
+    dns_servers = []
+
+    if platform.system() == "Linux":
+
+        try:
+            with open("/etc/resolv.conf", encoding="utf-8") as file:
+
+                for line in file:
+
+                    parts = line.split()
+
+                    if len(parts) >= 2 and parts[0] == "nameserver":
+                        dns_servers.append(parts[1])
+
+        except OSError:
+            pass
+
+    elif platform.system() == "Windows":
+
+        output = run_command([
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            (
+                "Get-DnsClientServerAddress | "
+                "ForEach-Object { $_.ServerAddresses }"
+            )
+        ])
+
+        dns_servers = [
+            address.strip()
+            for address in output.splitlines()
+            if address.strip()
+        ]
+
+    return list(dict.fromkeys(dns_servers))
