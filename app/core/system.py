@@ -570,3 +570,190 @@ def get_network_dns_servers():
         ]
 
     return list(dict.fromkeys(dns_servers))
+
+def get_os_details():
+    """Return operating system and environment information."""
+
+    import datetime
+    import time
+
+    system = platform.system()
+
+    details = {
+        "os_name": platform.system(),
+        "os_version": platform.version(),
+        "architecture": platform.machine(),
+        "kernel": platform.release(),
+        "hostname": platform.node(),
+        "manufacturer": "Unavailable",
+        "model": "Unavailable",
+        "boot_time": "Unavailable",
+        "uptime": "Unavailable",
+        "desktop_environment": "Unavailable",
+        "display_server": "N/A",
+        "python_version": platform.python_version(),
+        "timezone": datetime.datetime.now().astimezone().tzname()
+        or "Unavailable",
+        "locale": "Unavailable",
+        "username": os.environ.get("USERNAME")
+        or os.environ.get("USER")
+        or "Unavailable",
+        "shell": os.environ.get("SHELL")
+        or os.environ.get("COMSPEC")
+        or "Unavailable",
+    }
+
+    # -------------------------------------------------------
+    # Linux information
+    # -------------------------------------------------------
+
+    if system == "Linux":
+
+        try:
+            with open("/etc/os-release", encoding="utf-8") as file:
+                os_info = {}
+
+                for line in file:
+                    if "=" in line:
+                        key, value = line.rstrip().split("=", 1)
+                        os_info[key] = value.strip().strip('"')
+
+            details["os_name"] = os_info.get(
+                "PRETTY_NAME",
+                platform.system(),
+            )
+
+            details["os_version"] = os_info.get(
+                "VERSION",
+                os_info.get("VERSION_ID", "Unavailable"),
+            )
+
+        except OSError:
+            pass
+
+        details["desktop_environment"] = (
+            os.environ.get("XDG_CURRENT_DESKTOP")
+            or os.environ.get("DESKTOP_SESSION")
+            or "Unavailable"
+        )
+
+        details["display_server"] = (
+            os.environ.get("XDG_SESSION_TYPE", "Unavailable").capitalize()
+        )
+
+        details["locale"] = (
+            os.environ.get("LANG")
+            or os.environ.get("LC_ALL")
+            or "Unavailable"
+        )
+
+        details["manufacturer"] = run_command([
+            "cat", "/sys/class/dmi/id/sys_vendor"
+        ]) or "Unavailable"
+
+        details["model"] = run_command([
+            "cat", "/sys/class/dmi/id/product_name"
+        ]) or "Unavailable"
+
+    # -------------------------------------------------------
+    # Windows information
+    # -------------------------------------------------------
+
+    elif system == "Windows":
+
+        output = run_command([
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            (
+                "$os = Get-CimInstance Win32_OperatingSystem; "
+                "$computer = Get-CimInstance Win32_ComputerSystem; "
+                "[PSCustomObject]@{ "
+                "Caption=$os.Caption; "
+                "Version=$os.Version; "
+                "Build=$os.BuildNumber; "
+                "Manufacturer=$computer.Manufacturer; "
+                "Model=$computer.Model "
+                "} | ConvertTo-Json -Compress"
+            ),
+        ])
+
+        if output:
+            try:
+                import json
+
+                windows_info = json.loads(output)
+
+                details["os_name"] = windows_info.get(
+                    "Caption", details["os_name"]
+                )
+
+                details["os_version"] = windows_info.get(
+                    "Version", details["os_version"]
+                )
+
+                details["kernel"] = (
+                    f"Build {windows_info.get('Build', 'Unavailable')}"
+                )
+
+                details["manufacturer"] = windows_info.get(
+                    "Manufacturer", "Unavailable"
+                )
+
+                details["model"] = windows_info.get(
+                    "Model", "Unavailable"
+                )
+
+            except (ValueError, TypeError):
+                pass
+
+        details["desktop_environment"] = "Windows Desktop"
+        details["display_server"] = "N/A"
+        details["locale"] = (
+            os.environ.get("LANG")
+            or os.environ.get("LC_ALL")
+            or "Unavailable"
+        )
+
+    # -------------------------------------------------------
+    # Common information
+    # -------------------------------------------------------
+
+    details["hostname"] = platform.node() or "Unavailable"
+
+    laptop_name = get_laptop_name()
+
+    if (
+        laptop_name
+        and laptop_name != "Unknown Device"
+        and details["model"] == "Unavailable"
+    ):
+        details["model"] = laptop_name
+
+    try:
+        boot_timestamp = psutil.boot_time()
+
+        boot_datetime = datetime.datetime.fromtimestamp(
+            boot_timestamp
+        )
+
+        details["boot_time"] = boot_datetime.strftime(
+            "%d %b %Y, %H:%M:%S"
+        )
+
+        uptime_seconds = max(0, int(time.time() - boot_timestamp))
+
+        days, remainder = divmod(uptime_seconds, 86400)
+        hours, remainder = divmod(remainder, 3600)
+        minutes, _ = divmod(remainder, 60)
+
+        details["uptime"] = (
+            f"{days}d {hours}h {minutes}m"
+            if days
+            else f"{hours}h {minutes}m"
+        )
+
+    except (OSError, ValueError, OverflowError):
+        pass
+
+    return details

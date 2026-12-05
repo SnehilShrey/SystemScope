@@ -7,10 +7,13 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from ui.pages.battery import BatteryPage
 from ui.pages.graphics import GraphicsPage
 from ui.pages.memory import MemoryPage
 from ui.pages.network import NetworkPage
+from ui.pages.operating_system import OperatingSystemPage
 from ui.pages.overview import OverviewPage
+from ui.pages.processes import ProcessesPage
 from ui.pages.processor import ProcessorPage
 from ui.pages.storage import StoragePage
 from ui.sidebar import Sidebar
@@ -162,6 +165,15 @@ class MainWindow(QMainWindow):
 
             elif index == 5:
                 page = NetworkPage()
+                
+            elif index == 6:
+                page = BatteryPage()
+
+            elif index == 7:
+                page = ProcessesPage()
+
+            elif index == 8:
+                page = OperatingSystemPage()
 
             else:
                 page = QWidget()
