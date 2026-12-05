@@ -21,6 +21,13 @@ build/
 dist/
 *.egg-info/
 
+# Environment variables and secrets
+.env
+.env.*
+
+# Log files
+*.log
+
 # OS-generated files
 .DS_Store
 Thumbs.db
