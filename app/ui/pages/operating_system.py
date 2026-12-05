@@ -460,7 +460,7 @@ class OperatingSystemPage(QWidget):
             self.details = get_os_details()
             self.update_ui()
 
-        except Exception as error:
+        except OSError as error:
 
             if hasattr(self, "os_name_label"):
                 self.os_name_label.setText(
