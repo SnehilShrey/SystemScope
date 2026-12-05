@@ -11,6 +11,7 @@ from ui.pages.graphics import GraphicsPage
 from ui.pages.memory import MemoryPage
 from ui.pages.overview import OverviewPage
 from ui.pages.processor import ProcessorPage
+from ui.pages.storage import StoragePage
 from ui.sidebar import Sidebar
 
 
@@ -154,6 +155,9 @@ class MainWindow(QMainWindow):
 
             elif index == 3:
                 page = GraphicsPage()
+
+            elif index == 4:
+                page = StoragePage()
 
             else:
                 page = QWidget()

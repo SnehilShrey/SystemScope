@@ -145,6 +145,31 @@ def format_storage_size(size_bytes):
 
     return f"{size_gb:.1f} GB"
 
+def get_valid_storage_partitions():
+    """Return actual storage partitions, excluding virtual filesystems."""
+
+    excluded_filesystems = {
+        "squashfs",
+        "tmpfs",
+        "devtmpfs",
+        "overlay",
+    }
+
+    partitions = []
+    checked_mountpoints = set()
+
+    for partition in psutil.disk_partitions(all=False):
+
+        if partition.fstype.lower() in excluded_filesystems:
+            continue
+
+        if partition.mountpoint in checked_mountpoints:
+            continue
+
+        checked_mountpoints.add(partition.mountpoint)
+        partitions.append(partition)
+
+    return partitions
 
 def get_total_storage():
     """Return total storage across detected local partitions."""
@@ -152,7 +177,7 @@ def get_total_storage():
     total_storage = 0
     checked_mountpoints = set()
 
-    for partition in psutil.disk_partitions(all=False):
+    for partition in get_valid_storage_partitions():
 
         if partition.mountpoint in checked_mountpoints:
             continue
@@ -273,7 +298,7 @@ def get_storage_details():
 
     checked_mountpoints = set()
 
-    for partition in psutil.disk_partitions(all=False):
+    for partition in get_valid_storage_partitions():
 
         if partition.mountpoint in checked_mountpoints:
             continue
@@ -331,4 +356,55 @@ def get_swap_details():
         "used": round(swap.used / (1024 ** 3), 2),
         "free": round(swap.free / (1024 ** 3), 2),
         "percent": swap.percent,
+    }
+
+def get_storage_partitions():
+    """Return information about detected storage partitions."""
+
+    partitions = []
+    checked_mountpoints = set()
+
+    for partition in get_valid_storage_partitions():
+
+        mountpoint = partition.mountpoint
+
+        if mountpoint in checked_mountpoints:
+            continue
+
+        checked_mountpoints.add(mountpoint)
+
+        try:
+            usage = psutil.disk_usage(mountpoint)
+
+            partitions.append({
+                "device": partition.device,
+                "mountpoint": mountpoint,
+                "filesystem": partition.fstype,
+                "total": usage.total,
+                "used": usage.used,
+                "free": usage.free,
+                "percent": usage.percent,
+            })
+
+        except (OSError, PermissionError):
+            continue
+
+    return partitions
+
+
+def get_disk_io_counters():
+    """Return cumulative disk read/write statistics."""
+
+    counters = psutil.disk_io_counters()
+
+    if counters is None:
+        return None
+
+    return {
+        "read_bytes": counters.read_bytes,
+        "write_bytes": counters.write_bytes,
+        "read_count": counters.read_count,
+        "write_count": counters.write_count,
+        "read_time": counters.read_time,
+        "write_time": counters.write_time,
     }
